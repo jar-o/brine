@@ -16,20 +16,14 @@ use anyhow::{Context, Result, bail};
 
 /// Bytes that came out of age encryption.
 ///
-/// The only way to construct one outside of tests is [`seal`], and [`crate::walrus::store`]
-/// accepts nothing else, so the compiler stops a cleartext `Vec<u8>` from being uploaded.
+/// The field is private and [`seal`] is the only code that fills it, after the encryptor has run.
+/// [`crate::walrus::store`] accepts nothing else, so the compiler stops a cleartext `Vec<u8>`
+/// from being uploaded.
 pub struct Ciphertext(Vec<u8>);
 
 impl Ciphertext {
     pub fn as_bytes(&self) -> &[u8] {
         &self.0
-    }
-
-    /// Wraps arbitrary bytes without encrypting them. Tests use it to prove the upload path
-    /// refuses anything that is not age ciphertext; it does not exist in release builds.
-    #[cfg(test)]
-    pub fn unchecked_for_test(bytes: &[u8]) -> Self {
-        Self(bytes.to_vec())
     }
 }
 

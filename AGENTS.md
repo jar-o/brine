@@ -41,6 +41,7 @@ Keep these properties when changing the code:
 - The ciphertext must never reach Walrus unless its keys are already saved. Do not move the staging step after the upload.
 - If `commit()` fails after a successful upload, it leaves the staging directory in place and reports its path, because these are the only keys. Do not delete it.
 - Without `--recipient`, exactly one key is generated and it is the only recipient. There is no option to generate several keys. To make backups, copy the one key file.
+- Only age output can be uploaded: `walrus::store` takes a `vault::Ciphertext`, whose field is private and which only `vault::seal` constructs. Keep it that way; never make `store` accept `&[u8]`, and never add another constructor for `Ciphertext`.
 - Key and output files are created with `create_new` and mode 0600, and directories with 0700. Never overwrite an existing file. `fetch` refuses an existing `--out`.
 - The blob ID becomes a path component, so `keys_for` restricts it to `[A-Za-z0-9_-]`. Keep that check.
 - Passphrases are read with `rpassword` (no echo) and held as `SecretString`. Never log or print them or the private keys.
@@ -65,7 +66,8 @@ cargo clippy
 ```
 
 - The first build compiles the Walrus SDK and takes a while.
-- Unit tests live in `vault.rs` and cover: any single generated key decrypts, wrong passphrase fails, a key from another blob fails, one or several external recipients decrypt without a generated key, and malformed recipients are rejected.
+- `walrus.rs` has one test checking that `seal` output never contains the plaintext.
+- Unit tests in `vault.rs` and `keystore.rs` cover: any single generated key decrypts, wrong passphrase fails, a key from another blob fails, one or several external recipients decrypt without a generated key, and malformed recipients are rejected.
 - Nothing automated covers the Walrus upload and download or the CLI flows. To check them, run a real testnet round trip:
   ```bash
   brine store --context testnet small.txt
