@@ -5,6 +5,10 @@
 //!   private key (if one was generated) into `~/.brine/<blob-id>/`.
 //! * `brine fetch` reads the blob back from Walrus and decrypts it with that key.
 
+// `walrus::store` only accepts a `vault::Ciphertext`, whose private field is what stops cleartext
+// from being uploaded. `unsafe` (transmute, pointer casts) could forge one, so forbid it outright.
+#![forbid(unsafe_code)]
+
 mod keystore;
 mod vault;
 mod walrus;

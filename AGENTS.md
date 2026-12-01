@@ -12,6 +12,7 @@ Guidance for AI agents and contributors working on `brine`. See `README.md` for 
 Cargo.toml / Cargo.lock   walrus-sdk is a git dependency pinned by commit; the lock file came from the Walrus repo
 src/main.rs               clap CLI, `store` and `fetch` flows, the upload confirmation prompt
 src/vault.rs              age encryption and decryption, key wrapping, unit tests
+src/vault/ciphertext.rs   the `Ciphertext` type and its only constructor; security-critical, keep tiny
 src/keystore.rs           on-disk key store (~/.brine), passphrase prompt, private file/dir creation
 src/walrus.rs             Walrus SDK access: config loading, upload, download
 aux/                      README assets
@@ -41,7 +42,7 @@ Keep these properties when changing the code:
 - The ciphertext must never reach Walrus unless its keys are already saved. Do not move the staging step after the upload.
 - If `commit()` fails after a successful upload, it leaves the staging directory in place and reports its path, because these are the only keys. Do not delete it.
 - Without `--recipient`, exactly one key is generated and it is the only recipient. There is no option to generate several keys. To make backups, copy the one key file.
-- Only age output can be uploaded: `walrus::store` takes a `vault::Ciphertext`, whose field is private and which only `vault::seal` constructs. Keep it that way; never make `store` accept `&[u8]`, and never add another constructor for `Ciphertext`.
+- Only age output can be uploaded: `walrus::store` takes a `vault::Ciphertext`, whose field is private to `src/vault/ciphertext.rs`, where `encrypt` (called by `vault::seal`) is the only constructor. The crate has `#![forbid(unsafe_code)]` so it can't be forged. Keep it that way; never make `store` accept `&[u8]`, and never add another constructor for `Ciphertext`.
 - Key and output files are created with `create_new` and mode 0600, and directories with 0700. Never overwrite an existing file. `fetch` refuses an existing `--out`.
 - The blob ID becomes a path component, so `keys_for` restricts it to `[A-Za-z0-9_-]`. Keep that check.
 - Passphrases are read with `rpassword` (no echo) and held as `SecretString`. Never log or print them or the private keys.

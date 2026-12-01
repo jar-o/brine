@@ -73,7 +73,7 @@ fn parse_blob_id(blob_id: &str) -> Result<BlobId> {
 
 /// Uploads `ciphertext` and returns its blob ID.
 ///
-/// Takes a [`Ciphertext`], which only `vault::seal` can create, so the compiler rejects any
+/// Takes a [`Ciphertext`], which only `vault/ciphertext.rs` can create, so the compiler rejects any
 /// attempt to upload bytes that did not come out of age encryption.
 pub async fn store(
     ciphertext: &Ciphertext,

@@ -8,32 +8,15 @@ use std::{
 };
 
 use age::{
-    DecryptError, Decryptor, Encryptor, Identity, Recipient,
+    DecryptError, Decryptor, Encryptor, Identity,
     secrecy::{ExposeSecret, SecretString},
     x25519,
 };
 use anyhow::{Context, Result, bail};
 
-/// Bytes that came out of age encryption.
-///
-/// The field is private and [`seal`] is the only code that fills it, after the encryptor has run.
-/// [`crate::walrus::store`] accepts nothing else, so the compiler stops a cleartext `Vec<u8>`
-/// from being uploaded.
-pub struct Ciphertext(Vec<u8>);
+mod ciphertext;
 
-impl Ciphertext {
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.0
-    }
-}
-
-impl std::ops::Deref for Ciphertext {
-    type Target = [u8];
-
-    fn deref(&self) -> &[u8] {
-        &self.0
-    }
-}
+pub use ciphertext::Ciphertext;
 
 /// Everything produced by [`seal`].
 pub struct Bundle {
@@ -70,12 +53,7 @@ pub fn seal(
         bail!("no recipients: generate a key with --keys or pass --recipient");
     }
 
-    let encryptor = Encryptor::with_recipients(recipients.iter().map(|r| r as &dyn Recipient))
-        .context("cannot set up encryption")?;
-    let mut ciphertext = Vec::new();
-    let mut writer = encryptor.wrap_output(&mut ciphertext)?;
-    writer.write_all(plaintext)?;
-    writer.finish()?;
+    let ciphertext = ciphertext::encrypt(plaintext, &recipients)?;
 
     let mut keys = Vec::with_capacity(count);
     for (index, identity) in identities.iter().enumerate() {
@@ -87,7 +65,7 @@ pub fn seal(
     }
     let recipients = recipients.iter().map(|r| format!("{r}\n")).collect();
     Ok(Bundle {
-        ciphertext: Ciphertext(ciphertext),
+        ciphertext,
         keys,
         recipients,
     })
