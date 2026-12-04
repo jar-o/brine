@@ -133,7 +133,7 @@ mod tests {
         let marker = b"PLAINTEXT-MARKER-0123456789-do-not-leak";
         let mut plaintext = marker.repeat(50);
         plaintext.extend_from_slice(b"tail");
-        let key = age::x25519::Identity::generate().to_public();
+        let key = age::pq::Identity::generate().to_public();
         let bundle = vault::seal(&plaintext, 0, &[key], None).unwrap();
         let found = bundle
             .ciphertext

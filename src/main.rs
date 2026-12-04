@@ -39,7 +39,7 @@ enum Command {
     Store {
         /// File to encrypt and upload
         file: PathBuf,
-        /// Encrypt to an existing public key (`age1...`) instead of generating a new key; can be
+        /// Encrypt to an existing post-quantum public key (`age1pq1...`) instead of generating a new key; can be
         /// repeated. Without any --recipient, one new key is generated and saved.
         #[arg(long = "recipient")]
         recipients: Vec<String>,

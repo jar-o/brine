@@ -7,7 +7,7 @@
 
 use std::io::Write;
 
-use age::{Encryptor, Recipient, x25519};
+use age::{Encryptor, Recipient, pq};
 use anyhow::{Context, Result};
 
 /// Bytes that came out of age encryption.
@@ -28,7 +28,10 @@ impl std::ops::Deref for Ciphertext {
 }
 
 /// Encrypts `plaintext` to every recipient in `recipients`. Fails if there are none.
-pub(super) fn encrypt(plaintext: &[u8], recipients: &[x25519::Recipient]) -> Result<Ciphertext> {
+///
+/// Recipients are post-quantum (`pq::Recipient`) by type, and the crate is built without the age
+/// `legacy` feature, so a classic X25519 recipient cannot be passed or encrypted to.
+pub(super) fn encrypt(plaintext: &[u8], recipients: &[pq::Recipient]) -> Result<Ciphertext> {
     let encryptor = Encryptor::with_recipients(recipients.iter().map(|r| r as &dyn Recipient))
         .context("cannot set up encryption")?;
     let mut out = Vec::new();

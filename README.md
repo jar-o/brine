@@ -2,11 +2,13 @@
 
 Encrypt a file with [age](https://age-encryption.org), store the ciphertext on [Walrus](https://www.walrus.xyz), and keep the key safe locally.
 
+_Encryption is now "post-quantum". Turns out `brine` is an opinionated encryption tool..._
+
 ## What it does
 
 - `brine store` encrypts a file, uploads the ciphertext to Walrus (mainnet by default, or testnet).
   - With no `--recipient`, it generates one new age key, protects it with a passphrase you choose, and moves it to `~/.brine/<blob-id>/`.
-  - With one or more `--recipient age1...` public keys, it encrypts to those keys instead. Any one of them can decrypt. No key is generated and no passphrase is asked.
+  - With one or more `--recipient age1pq1...` post-quantum public keys (classic `age1...` keys are rejected), it encrypts to those keys instead. Any one of them can decrypt. No key is generated and no passphrase is asked.
 - `brine fetch` downloads a blob from Walrus and decrypts it to `--out`, asking for the key passphrase.
 
 The key is saved before the upload starts. If the upload fails, it is discarded, so the ciphertext never exists on Walrus without its key.
@@ -18,7 +20,7 @@ The key is saved before the upload starts. If the upload fails, it is discarded,
 brine store --context testnet --epochs 5 secret.txt
 
 # Encrypt to existing public keys
-brine store --recipient age1... --recipient age1... secret.txt
+brine store --recipient age1pq1... --recipient age1pq1... secret.txt
 
 # Download and decrypt (keys are read from ~/.brine/<blob-id>/)
 brine fetch <blob-id> --context testnet --out secret.txt

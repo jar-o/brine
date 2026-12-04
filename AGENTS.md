@@ -22,9 +22,9 @@ aux/                      README assets
 
 - **main.rs**: argument parsing and orchestration only. Crypto stays in `vault`, file handling in `keystore`, network in `walrus`.
 - **vault.rs**
-  - `seal(plaintext, count, supplied, passphrase)` encrypts to `count` newly generated X25519 identities plus the `supplied` public recipients. It returns a `Bundle` with the ciphertext, the passphrase-wrapped new key files (`key-N.age`) and the `recipients.txt` text.
+  - `seal(plaintext, count, supplied, passphrase)` encrypts to `count` newly generated post-quantum (`age::pq`, ML-KEM-768 + X25519 hybrid) identities plus the `supplied` public recipients. It returns a `Bundle` with the ciphertext, the passphrase-wrapped new key files (`key-N.age`) and the `recipients.txt` text.
   - `open(ciphertext, key_files, passphrase)` tries each key file and returns the first successful decryption.
-  - `parse_recipient` accepts native `age1...` keys only.
+  - `parse_recipient` accepts post-quantum `age1pq1...` keys only and rejects classic `age1...` keys with an explanation. Recipients are ~2000 characters.
   - A key file is an age file encrypted with the scrypt passphrase recipient. Its content is one `AGE-SECRET-KEY-...` line, with no comment lines.
 - **keystore.rs**: `stage()` writes keys to `<root>/.pending-*`, `commit()` renames the directory to `<root>/<blob-id>`, and `discard()` removes it. `keys_for()` lists `*.age` files for a blob ID. `BRINE_HOME` overrides the root.
 - **walrus.rs**: `load_config()` uses the standard Walrus config locations. If no config file exists, it falls back to the SDK's built-in default for `https://fullnode.<context>.sui.io`. `store()` needs a funded Sui wallet. `fetch()` is read-only.
@@ -80,10 +80,10 @@ cargo clippy
 ## Dependencies
 
 - `walrus-sdk` is not on crates.io. It is pinned to the Walrus commit matching the v1.62.0 CLI (`2bd352b6`), and `Cargo.lock` is copied from that repo so shared dependency versions line up. When bumping, change the `rev`, take the lock file from the same Walrus commit, and rebuild. SDK APIs change between releases.
-- `age` 0.12 provides the encryption. Only native X25519 recipients and scrypt are supported.
+- `age` 0.13 provides the encryption, with `default-features = false, features = ["legacy-decrypt"]`. That compiles out all classic (X25519, SSH, tag) *encryption*, so brine cannot encrypt to a classic key. `legacy-decrypt` keeps classic X25519 identities readable for blobs stored before the switch. Do not enable the `legacy` feature outside `[dev-dependencies]`, and do not add a classic-recipient option: blobs are public on Walrus, so harvest-now-decrypt-later applies.
 
 ## Known limits and ideas
 
 - Plugin recipients (for example `age-plugin-yubikey`, `age1yubikey1...`) are not supported by `store` or `fetch`. Supporting them needs the `age` crate's plugin feature on both sides. For now, a blob encrypted to a plugin key must be downloaded with `walrus read` and opened with the `age` CLI.
-- `fetch --key` opens only brine-style key files (passphrase-wrapped X25519 identity). Keys from `age-keygen` need `grep '^AGE-SECRET-KEY' | age -p` wrapping first.
+- `fetch --key` opens only brine-style key files (passphrase-wrapped post-quantum identity, or a classic X25519 one from an older blob). Keys from `age-keygen` need `grep '^AGE-SECRET-KEY' | age -p` wrapping first.
 - Walrus blobs are public and permanent for their paid epochs, so the key and passphrase are the only protection against harvest-now-decrypt-later attacks.
